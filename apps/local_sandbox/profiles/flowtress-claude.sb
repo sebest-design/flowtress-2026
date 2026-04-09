@@ -1,0 +1,72 @@
+(version 1)
+(deny default)
+
+;; ==========================================================================
+;; flowtress-claude.sb
+;; Combined sandbox profile for running Claude Code within the flowtress
+;; project sandbox. Merges project-level grants (flowtress.sb) with
+;; Claude Code agent runtime paths (claude-code.sb).
+;;
+;; Security model: allow all reads (needed for macOS Tahoe shared cache),
+;; restrict writes to project dir + Claude runtime + temp only.
+;; ==========================================================================
+
+;; --------------------------------------------------------------------------
+;; Section 1: File Reads (broad — required by macOS 26.x dyld shared cache)
+;; --------------------------------------------------------------------------
+(allow file-read*)
+
+;; --------------------------------------------------------------------------
+;; Section 2: File Writes (scoped to project + Claude runtime + temp)
+;; --------------------------------------------------------------------------
+
+;; Project sandbox (full R/W)
+(allow file-write* (subpath "/Users/lab/projects/flowtress-2026"))
+
+;; Claude Code runtime state and config
+(allow file-write*
+    (literal "/Users/lab/.local/bin/claude")
+    (subpath "/Users/lab/.cache/claude")
+    (subpath "/Users/lab/.claude")
+    (literal "/Users/lab/.claude.json")
+    (literal "/Users/lab/.claude.lock")
+    (subpath "/Users/lab/.config/claude")
+    (subpath "/Users/lab/.local/state/claude")
+    (subpath "/Users/lab/.local/share/claude")
+    (literal "/Users/lab/.mcp.json")
+)
+
+;; Temp directories
+(allow file-write* (subpath "/tmp"))
+(allow file-write* (subpath "/Users/lab/.gemini/tmp/flowtress-2026"))
+
+;; --------------------------------------------------------------------------
+;; Section 3: Process Management
+;; --------------------------------------------------------------------------
+(allow process-fork)
+(allow process-exec (subpath "/bin"))
+(allow process-exec (subpath "/usr/bin"))
+(allow process-exec (subpath "/sbin"))
+(allow process-exec (subpath "/usr/sbin"))
+(allow process-exec (subpath "/opt/homebrew"))
+
+;; Claude Code binary execution (symlink + resolved target)
+(allow process-exec (literal "/Users/lab/.local/bin/claude"))
+(allow process-exec (subpath "/Users/lab/.local/share/claude"))
+
+;; --------------------------------------------------------------------------
+;; Section 4: Network Access
+;; Unrestricted — Claude needs API access (Anthropic, E2B, Context7)
+;; --------------------------------------------------------------------------
+(allow network-outbound)
+(allow network-inbound)
+
+;; --------------------------------------------------------------------------
+;; Section 5: Runtime Support (IPC, signals, sysctl, IOKit)
+;; --------------------------------------------------------------------------
+(allow mach-lookup)
+(allow sysctl-read)
+(allow ipc-posix-shm)
+(allow signal)
+(allow iokit-open)
+(allow user-preference-read)

@@ -1,0 +1,69 @@
+;; ---------------------------------------------------------------------------
+;; App: Visual Studio Code
+;; VS Code / VS Code Insiders desktop app bundle, preferences, and data paths,
+;; including DeveloperTools state, optional extension pairing storage, and the
+;; isolated Safehouse-managed Claude editor profile used for cold-start handoff.
+;; Source: 65-apps/vscode-app.sb
+;; $$require=55-integrations-optional/keychain.sb,55-integrations-optional/electron.sb$$
+;; ---------------------------------------------------------------------------
+
+;; Requires: 55-integrations-optional/keychain.sb     (desktop auth flows)
+;;           55-integrations-optional/electron.sb     (GPU, Metal, crashpad, WebView; transitively pulls macos-gui)
+
+(allow file-read* file-write*
+    ;; Stable
+    (home-subpath "/Library/Application Support/Code")
+    (home-subpath "/Library/Logs/Code")
+    (home-subpath "/Library/HTTPStorages/com.microsoft.VSCode")
+    (home-subpath "/Library/Caches/com.microsoft.VSCode")
+    (home-subpath "/Library/Caches/com.microsoft.VSCode.ShipIt")
+    (home-subpath "/Library/Saved Application State/com.microsoft.VSCode.savedState")
+    (home-subpath "/Library/Application Support/Microsoft/DeveloperTools")
+    (home-subpath "/Library/Application Support/com.openai.chat/app_pairing_extensions")
+    (home-subpath "/.vscode")
+    (home-subpath "/.cache/claude/vscode-editor-stable")
+    (home-subpath "/.cache/claude/vscode-editor-insiders")
+
+    ;; Direct plist writes/unlink probes used during some Electron preference sync flows.
+    (home-literal "/Library/Preferences/com.microsoft.VSCode.plist")
+    (home-literal "/Library/Preferences/com.microsoft.VSCodeInsiders.plist")
+
+    ;; Insiders
+    (home-subpath "/Library/Application Support/Code - Insiders")
+    (home-subpath "/Library/Logs/Code - Insiders")
+    (home-subpath "/Library/HTTPStorages/com.microsoft.VSCodeInsiders")
+    (home-subpath "/Library/Caches/com.microsoft.VSCodeInsiders")
+    (home-subpath "/Library/Caches/com.microsoft.VSCodeInsiders.ShipIt")
+    (home-subpath "/Library/Saved Application State/com.microsoft.VSCodeInsiders.savedState")
+    (home-subpath "/.vscode-insiders")
+)
+
+(allow file-read*
+    ;; The VS Code CLI wrapper (`bash /usr/local/bin/code ...`) can make the
+    ;; nested Code binary probe the system app root before it resolves the app
+    ;; bundle itself.
+    (literal "/Applications")
+
+    ;; Common install locations
+    (subpath "/Applications/Visual Studio Code.app")
+    (subpath "/Applications/Visual Studio Code - Insiders.app")
+)
+
+;; VS Code persists app preferences via cfprefsd under these domains.
+(allow user-preference-read user-preference-write
+    (preference-domain "com.microsoft.VSCode")
+    (preference-domain "com.microsoft.VSCodeInsiders")
+)
+
+;; Shared AppKit/Mach/fsctl allowances are provided by:
+;;   55-integrations-optional/macos-gui.sb
+;; This profile adds only app-specific MachPortRendezvousServer IPC grants.
+(allow mach-lookup
+    (global-name-regex #"^com\.microsoft\.VSCode\.MachPortRendezvousServer\.")
+    (global-name-regex #"^com\.microsoft\.VSCodeInsiders\.MachPortRendezvousServer\.")
+)
+
+(allow mach-register
+    (global-name-regex #"^com\.microsoft\.VSCode\.MachPortRendezvousServer\.")
+    (global-name-regex #"^com\.microsoft\.VSCodeInsiders\.MachPortRendezvousServer\.")
+)

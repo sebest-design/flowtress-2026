@@ -1,0 +1,35 @@
+;; ---------------------------------------------------------------------------
+;; Integration: LLDB
+;; LLDB/debugserver toolchain access and debugger-grade host process inspection.
+;; Source: 55-integrations-optional/lldb.sb
+;; $$require=55-integrations-optional/process-control.sb$$
+;; ---------------------------------------------------------------------------
+
+;; Extends the default Apple toolchain core + process-control with LLDB-specific
+;; developer-root access and host inspection rights for debugger workflows.
+;; Note: successful attach still depends on host macOS debugger policy
+;; (taskgated, SIP/hardened targets, developer tooling installation, etc.).
+
+(allow file-read*
+    (home-prefix "/.lldbinit")                                         ;; User LLDB init file and variants.
+    (literal "/Library")                                               ;; Ancestor traversal for selected developer toolchain roots.
+    (literal "/Library/Developer")                                     ;; Ancestor traversal for Command Line Tools.
+    (subpath "/Library/Developer/CommandLineTools")                    ;; Command Line Tools root (lldb, LLDB.framework, debugserver resources).
+    (literal "/Library/Developer/PrivateFrameworks")                   ;; CoreDevice/DVT private frameworks LLDB may load on Xcode-backed hosts.
+    (subpath "/Library/Developer/PrivateFrameworks")
+    (literal "/Applications")                                          ;; Ancestor traversal for Xcode app bundles.
+    (subpath "/Applications/Xcode.app")                                ;; Full bundle read; LLDB may load SharedFrameworks outside Contents/Developer.
+    (subpath "/Applications/Xcode-beta.app")                           ;; Beta bundle variant when selected explicitly.
+    (regex #"^/Applications/Xcode[^/]*\.app(/.*)?$")                 ;; Version-suffixed or renamed Xcode bundles selected via xcode-select.
+    (literal "/System")                                                ;; Ancestor traversal for /System/Volumes/Data compatibility aliases.
+    (literal "/System/Volumes")                                        ;; Ancestor traversal for /System/Volumes/Data compatibility aliases.
+    (literal "/System/Volumes/Data")                                   ;; Ancestor traversal for /System/Volumes/Data compatibility aliases.
+    (literal "/System/Volumes/Data/Applications")                      ;; Ancestor traversal for Data-backed /Applications paths.
+    (subpath "/System/Volumes/Data/Applications/Xcode.app")            ;; Data-backed default bundle alias on some path-resolution flows.
+    (subpath "/System/Volumes/Data/Applications/Xcode-beta.app")       ;; Data-backed beta bundle alias on some path-resolution flows.
+    (regex #"^/System/Volumes/Data/Applications/Xcode[^/]*\.app(/.*)?$")
+)
+
+(allow process-info-pidinfo)           ;; Host process status/introspection used by debugger inspection flows.
+(allow process-info-setcontrol)        ;; Process control metadata operations used by LLDB/debugserver.
+(allow mach-priv-task-port)            ;; Allow task-port lookups for debuggers and advanced process inspection.

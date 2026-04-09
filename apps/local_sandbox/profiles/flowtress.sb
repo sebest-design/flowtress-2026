@@ -1,0 +1,39 @@
+(version 1)
+(deny default)
+
+;; ==========================================================================
+;; flowtress.sb
+;; Project-level sandbox profile for running agents within the flowtress
+;; project directory.
+;;
+;; Security model: allow all reads (needed for macOS Tahoe shared cache),
+;; restrict writes to project dir + temp only.
+;; ==========================================================================
+
+;; 1. File Reads (broad — required by macOS 26.x dyld shared cache)
+(allow file-read*)
+
+;; 2. File Writes (scoped)
+(allow file-write* (subpath "/Users/lab/projects/flowtress-2026"))
+(allow file-write* (subpath "/Users/lab/.gemini/tmp/flowtress-2026"))
+(allow file-write* (subpath "/tmp/flowtress-sandbox"))
+
+;; 3. Process Management
+(allow process-fork)
+(allow process-exec (subpath "/bin"))
+(allow process-exec (subpath "/usr/bin"))
+(allow process-exec (subpath "/sbin"))
+(allow process-exec (subpath "/usr/sbin"))
+(allow process-exec (subpath "/opt/homebrew"))
+
+;; 4. Network Access (Unrestricted)
+(allow network-outbound)
+(allow network-inbound)
+
+;; 5. Runtime Support
+(allow mach-lookup)
+(allow sysctl-read)
+(allow ipc-posix-shm)
+(allow signal)
+(allow iokit-open)
+(allow user-preference-read)
