@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { getLatestCheckpoint } from './restorer';
+import { getLatestCheckpoint, extractShaFromHandoff } from './restorer';
 
 test('should find the latest checkpoint path for a project', async () => {
   const mockRegistry = {
@@ -15,4 +15,16 @@ test('should throw error if project not in registry', async () => {
   const mockRegistry = {};
   await expect(getLatestCheckpoint("unknown-project", mockRegistry as any))
     .rejects.toThrow('Project "unknown-project" not found in registry.');
+});
+
+test('should extract Git SHA from handoff comment', () => {
+  const content = `<!-- Git SHA: abc123def -->`;
+  const sha = extractShaFromHandoff(content);
+  expect(sha).toBe('abc123def');
+});
+
+test('should return null if Git SHA not found', () => {
+  const content = `# No SHA here`;
+  const sha = extractShaFromHandoff(content);
+  expect(sha).toBeNull();
 });

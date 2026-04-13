@@ -35,3 +35,22 @@ export function pullHandoffRepo(handoffRepoPath: string): void {
     throw new Error(`Failed to pull handoff repo at "${handoffRepoPath}": ${error instanceof Error ? error.message : String(error)}`);
   }
 }
+
+/**
+ * Extracts the Git SHA from a handoff Markdown file.
+ */
+export function extractShaFromHandoff(content: string): string | null {
+  const match = content.match(/<!-- Git SHA: ([a-f0-9]+) -->/);
+  return match ? match[1] : null;
+}
+
+/**
+ * Restores a git worktree to a specific SHA at the target path.
+ */
+export async function restoreWorktree(sha: string, targetPath: string, repoPath: string = process.cwd()): Promise<void> {
+  try {
+    execSync(`git -C "${repoPath}" worktree add "${targetPath}" "${sha}"`, { stdio: 'inherit' });
+  } catch (error) {
+    throw new Error(`Failed to restore worktree for SHA ${sha} at ${targetPath}: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
