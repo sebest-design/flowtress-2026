@@ -89,3 +89,10 @@ When implementing features that depend on external libraries or frameworks:
 3. Use the returned documentation as the source of truth for API signatures, configuration, and usage patterns.
 
 Do not skip this step. Training data may not reflect recent library changes, and incorrect API usage causes silent failures.
+
+---
+
+## Commands
+
+**Command: /save-progress**
+Trigger the adversarial handoff flow to audit the workspace for "slop" (untracked files, secrets, temp data) and generate a verified checkpoint in the `claude-handoffs` repository. If slop is detected, the handoff is BLOCKED with a report.
